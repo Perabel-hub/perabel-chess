@@ -1,4 +1,4 @@
-import { ChessEngine } from '../games/chess/chess.engine.js';
+import { ChessEngine } from '../chess/chess.engine.js';
 
 import type { GameRequest } from '../messaging/game-transport.js';
 import type { GameRoom } from '../rooms/room.types.js';

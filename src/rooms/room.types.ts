@@ -1,5 +1,5 @@
-import type { GameType } from '../games/catalog.js';
-import type { BoardState } from '../games/board/board.types.js';
+import type { GameType } from '../chess/game.types.js';
+import type { BoardState } from '../chess/board.types.js';
 
 export interface GameRoom {
   id: string;
