@@ -17,8 +17,9 @@
     "test:nats": "npm run build && node --test test/nats.integration.mjs"
   },
   "dependencies": {
-    "nats": "2.29.3",
-    "chess.js": "1.4.0"
+    "@perabel-hub/game-core": "file:vendor/perabel-hub-game-core-1.0.0.tgz",
+    "chess.js": "1.4.0",
+    "nats": "2.29.3"
   },
   "devDependencies": {
     "@types/node": "^22.20.4",
