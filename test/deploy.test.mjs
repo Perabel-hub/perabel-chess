@@ -31,7 +31,7 @@ function fixture(t, { envFile = true, checkout = true, ...overrides } = {}) {
 set -eu
 printf 'git %s\n' "$*" >> "$DEPLOY_LOG"
 if [[ "$1" == clone ]]; then
-  target="@{!#}"
+  target="\${!#}"
   mkdir -p "$target/.git"
   printf '{}\n' > "$target/package-lock.json"
   exit 0
@@ -39,7 +39,7 @@ fi
 if [[ "$1" == -C ]]; then shift 2; fi
 case "$1" in
   rev-parse) printf '%s\n' "$MOCK_REMOTE_SHA" ;;
-  status) printf '%s' "@{MOCK_DIRTY:-}" ;;
+  status) printf '%s' "\${MOCK_DIRTY:-}" ;;
 esac
 `,
     docker: `#!/usr/bin/env bash

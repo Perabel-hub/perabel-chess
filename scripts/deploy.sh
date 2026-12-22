@@ -66,6 +66,7 @@ fi
 # Use the existing central Compose project, not a second standalone game stack.
 # A failed image build leaves the current container running.
 if ! compose up -d --build --no-deps --wait --wait-timeout 120 "$service"; then
+  echo "Worker health check failed: $service" >&2
   compose logs --tail 100 "$service" >&2 || true
   exit 1
 fi
