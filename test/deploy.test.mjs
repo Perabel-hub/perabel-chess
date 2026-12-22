@@ -95,7 +95,7 @@ test('deploys the tested commit and waits for only this game in the central Comp
 test('clones a new public checkout into the canonical server directory', linux, t => {
   const f = fixture(t, { checkout: false }), result = f.run();
   assert.equal(result.status, 0, result.stderr);
-  assert.ok(f.commands().includes('git clone --branch main --single-branch https://github.com/' + repository + '.git ' + f.project));
+  assert.ok(f.commands().includes('git clone --branch master --single-branch https://github.com/' + repository + '.git ' + f.project));
 });
 
 test('skips a superseded commit without resetting Git or recreating a container', linux, t => {
