@@ -18,7 +18,6 @@
   },
   "dependencies": {
     "@perabel-hub/game-core": "github:Perabel-hub/game-core#108af58572e06e1e387eb562ea49712b25004879",
-    "chess.js": "1.4.0",
     "nats": "2.29.3"
   },
   "devDependencies": {

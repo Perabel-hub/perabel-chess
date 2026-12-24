@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Chess, type Square } from 'chess.js';
+import { startChess, playChess } from './king-capture.js';
 import type { GameRoom } from '../rooms/room.types.js';
 import type { BoardState } from './board.types.js';
 type Command = {
@@ -11,32 +11,15 @@ type Command = {
     promotion?: unknown;
     action?: unknown;
 };
-const square = (i: number) => `${'abcdefgh'[i % 8]}${8 - Math.floor(i / 8)}` as Square;
-const index = (s: string) => (8 - Number(s[1])) * 8 + 'abcdefgh'.indexOf(s[0]);
 export class ChessEngine {
     start(room: GameRoom) {
         if (room.gameType !== 'chess' || room.players.length !== 2)
             throw new Error('2인 보드게임 설정을 확인해 주세요.');
         const type = room.gameType, width = 8, height = width;
         const g: BoardState = { id: randomUUID(), type, phase: 'playing', players: [...room.players], width, height, board: Array<string>(width * height).fill(''), moves: [], turnId: room.players[0], winnerId: null, result: '', startedAt: Date.now(), finishedAt: null, legalMoves: [], passes: 0, captures: [0, 0] };
-        {
-            const chess = new Chess();
-            this.syncChess(g, chess);
-        }
+        startChess(g);
         room.boardGame = g;
         return room;
-    }
-    private syncChess(g: BoardState, chess: Chess) {
-        g.board = chess.board().flat().map(p => p ? (p.color === 'w' ? p.type.toUpperCase() : p.type) : '');
-        g.fen = chess.fen();
-        g.check = chess.isCheck();
-        g.legalMoves = chess.moves({ verbose: true }).map(m => ({ from: index(m.from), to: index(m.to), ...(m.promotion ? { promotion: m.promotion } : {}) }));
-    }
-    private chess(g: BoardState) {
-        const chess = new Chess();
-        for (const m of g.moves)
-            chess.move({ from: square(m.from!), to: square(m.to!), ...(m.promotion ? { promotion: m.promotion } : {}) });
-        return chess;
     }
     private finish(g: BoardState, winner: string | null, result: string) {
         g.phase = 'finished';
@@ -59,18 +42,12 @@ export class ChessEngine {
         const move = g.legalMoves.find(m => data.pass === true ? m.pass === true : !m.pass && m.to === data.to && (m.from === undefined || m.from === data.from) && (!m.promotion || m.promotion === (data.promotion ?? 'q')));
         if (!move)
             throw new Error('둘 수 없는 위치예요.');
-        const side = g.players.indexOf(actor), other = 1 - side;
-        {
-            const chess = this.chess(g);
-            chess.move({ from: square(move.from!), to: square(move.to!), ...(move.promotion ? { promotion: move.promotion } : {}) });
-            g.moves.push(move);
-            this.syncChess(g, chess);
-            if (chess.isGameOver())
-                this.finish(g, chess.isCheckmate() ? actor : null, chess.isCheckmate() ? '체크메이트' : '무승부');
-            else
-                g.turnId = g.players[other];
-            return room;
-        }
+        const other = 1 - g.players.indexOf(actor);
+        const outcome = playChess(g, move);
+        if (outcome === 'win') this.finish(g, actor, '킹 포획 · 승리');
+        else if (outcome === 'draw') this.finish(g, null, '무승부');
+        else g.turnId = g.players[other];
+        return room;
     }
     resign(room: GameRoom, actor: string, data: {
         id?: unknown;

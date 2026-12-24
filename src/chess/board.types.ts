@@ -22,6 +22,7 @@ export interface BoardState {
     legalMoves: BoardMove[];
     check?: boolean;
     fen?: string;
+    positions?: string[];
     passes: number;
     captures: [
         number,

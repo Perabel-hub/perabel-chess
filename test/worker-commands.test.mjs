@@ -79,11 +79,15 @@ if (type === 'gomoku') {
   });
 }
 if (type === 'chess') {
-  test('recognizes Fool’s Mate through serialized requests', () => {
+  test('keeps turn order through a threatened king and finishes on capture', () => {
     let state = execute(request(room(), 'start'));
     assert.equal(state.boardGame.legalMoves.length, 20);
     for (const [actor, from, to] of [['a', 53, 45], ['b', 12, 28], ['a', 54, 38], ['b', 3, 39]])
       state = execute(move(state, actor, { from, to }));
+    assert.equal(state.boardGame.phase, 'playing');
+    assert.equal(state.boardGame.turnId, 'a');
+    state = execute(move(state, 'a', { from: 48, to: 40 }));
+    state = execute(move(state, 'b', { from: 39, to: 60 }));
     assert.equal(state.boardGame.phase, 'finished');
     assert.equal(state.boardGame.winnerId, 'b');
   });
