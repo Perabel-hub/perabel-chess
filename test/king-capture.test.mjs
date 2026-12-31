@@ -21,21 +21,52 @@ function match() {
   };
 }
 
-test('Fool’s mate keeps the game open until the queen actually captures the king', () => {
+test('Fool’s mate ends the match at once', () => {
   const h = match();
   assert.equal(h.game.legalMoves.length, 20);
   assert.throws(() => h.play('e1e3'));
   assert.throws(() => h.play('a1a3'));
   h.play('f2f3','e7e5','g2g4','d8h4');
-  assert.equal(h.game.phase, 'playing');
-  assert.equal(h.game.check, false);
-  h.play('a2a3','h4e1');
-  assert.equal(h.game.winnerId, 'b');
   assert.equal(h.game.phase, 'finished');
-  assert.equal(h.game.board[60], 'q');
-  assert.equal(h.game.board.includes('K'), false);
+  assert.equal(h.game.winnerId, 'b');
+  assert.equal(h.game.result, '체크메이트 · 승리');
+  assert.equal(h.game.board[60], 'K');
   assert.deepEqual(h.game.legalMoves, []);
-  assert.throws(() => h.play('a3a4'));
+  assert.throws(() => h.play('a2a3'));
+});
+
+test('a check that is ignored is no mate, and the king can then be taken', () => {
+  const h = match();
+  h.play('e2e4','f7f6','d1h5');
+  assert.equal(h.game.phase, 'playing');
+  h.play('a7a6','h5e8');
+  assert.equal(h.game.phase, 'finished');
+  assert.equal(h.game.winnerId, 'a');
+  assert.equal(h.game.result, '킹 포획 · 승리');
+  assert.equal(h.game.board.includes('k'), false);
+});
+
+/** Plays one move on a position made of { square: piece }. */
+function after(pieces, step, castling = '-') {
+  const g = { board: Array(64).fill(''), moves: [], fen: `8/8/8/8/8/8/8/8 w ${castling} - 0 1` };
+  for (const [at, piece] of Object.entries(pieces)) g.board[index(at)] = piece;
+  return playChess(g, { from: index(step), to: index(step.slice(2)) });
+}
+test('a mate needs an attack and no way to step aside, block, take or win first', () => {
+  const back = { g8: 'k', f7: 'p', g7: 'p', h7: 'p', a1: 'R', g1: 'K' };
+  assert.equal(after(back, 'a1a8'), 'mate');
+  assert.equal(after({ ...back, h7: '', h6: 'p' }, 'a1a8'), 'playing');
+  assert.equal(after({ ...back, d2: 'r' }, 'a1a8'), 'playing');
+  assert.equal(after({ ...back, c6: 'b' }, 'a1a8'), 'playing');
+  assert.equal(after({ ...back, g2: 'r' }, 'a1a8'), 'playing');
+  // No attack: the king has only bad moves, which are still allowed.
+  assert.equal(after({ h8: 'k', f6: 'Q', a1: 'K' }, 'f6f7'), 'playing');
+});
+
+test('castling does not get a king out of a mate', () => {
+  const pieces = { e8: 'k', h8: 'r', d8: 'r', d7: 'p', f7: 'p', g7: 'p', h7: 'p', b1: 'R', a3: 'B', g2: 'K' };
+  assert.equal(after(pieces, 'b1e1', 'k'), 'mate');
+  assert.equal(after({ ...pieces, a3: '' }, 'b1e1', 'k'), 'playing');
 });
 
 test('kings may enter attacked squares and pinned pieces may move', () => {
@@ -79,7 +110,7 @@ test('promotion supports all four choices, including a capture of the king', () 
   const moves = chessMoves(g.board,true,'-','-').filter(m=>m.from===8);
   assert.equal(moves.length,8);
   assert.deepEqual(moves.filter(m=>m.to===1).map(m=>m.promotion), ['q','r','b','n']);
-  assert.equal(playChess(g, moves.find(m=>m.to===1 && m.promotion==='n')), 'win');
+  assert.equal(playChess(g, moves.find(m=>m.to===1 && m.promotion==='n')), 'capture');
   assert.equal(g.board[1],'N');
 });
 
